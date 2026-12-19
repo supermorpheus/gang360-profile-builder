@@ -1,12 +1,8 @@
-# Gang360 Profile Builder
+# Gang360 Profile Builder (demo)
 
-A copy of the Gang360 member profile chat (8 chapters, 38 questions, guided by "Trinity").
-Plain HTML, CSS and JavaScript in `public/`. No build step.
+A demo of the Gang360 member profile chat: 8 chapters, 38 questions, guided by "Trinity".
+Plain HTML, CSS and JavaScript in `docs/`, served by GitHub Pages. No build step.
 
-Copied from https://sm360profilebuilder.netlify.app/ with Netlify's injected badge script and comment removed.
+Copied from https://sm360profilebuilder.netlify.app/.
 
-## Status
-
-- Screens, questions, draft saving and review work entirely in the browser (from reading the code; not yet run here).
-- **Submit has no backend yet.** It posts to `/.netlify/functions/submit-profile`, which this repo does not include,
-  so submitting shows an error and the answers stay saved on the device. Nothing is sent to the original pilot database.
+**Nothing is sent or stored on a server.** The draft stays in the visitor's browser, and Submit clears it.

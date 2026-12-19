@@ -114,7 +114,7 @@ function renderDetails() {
     <div class="field"><label for="extra">Work, creative projects or anything else to share</label><textarea id="extra" placeholder="Links and a little about each…">${esc(d.extra || '')}</textarea></div>
     <p class="notice">Photograph upload will be added in the next iteration. For this pilot, you can include a link to a photograph in the links field if you wish.</p>
     <span class="reply-label">Consent</span>
-    <label class="choice"><input type="checkbox" id="consent" ${state.consent ? 'checked' : ''}> I understand this is a Gang360 pilot profile submission. I agree to submit the answers and details above for the stated pilot purpose. I understand I can ask the Gang360 team about access or deletion.</label>
+    <label class="choice"><input type="checkbox" id="consent" ${state.consent ? 'checked' : ''}> I understand this is a Gang360 demo. Nothing I enter is sent or stored outside this browser.</label>
     <p class="error" id="detailsError" role="alert" hidden></p>
     <div class="actions"><button type="button" class="secondary" data-action="toQuestions">Back to questions</button><button type="submit" class="primary">Review profile →</button></div>`;
   els.form.onsubmit = e => { e.preventDefault(); collectDetails(); const err = validateDetails(); const box = $('#detailsError'); if (err) { box.textContent = err; box.hidden = false; return; } renderReview(); };
@@ -151,7 +151,7 @@ function renderReview() {
   els.form.innerHTML = `<div class="complete"><h2>This is your story, ${esc(d.name)}.</h2><p>Please check your answers before submitting. You can edit any chapter.</p>
     ${chapters}
     <div class="summary-chapter"><div class="summary-head"><h3>Your details</h3><button type="button" class="outline" data-action="toDetails">Edit</button></div><div class="summary">${detailRows}</div></div></div>
-    <p class="notice" style="margin-top:22px">Your profile is submitted to the Gang360 pilot database. The original answers are stored as provided; no AI-generated biography is created in this version.</p>
+    <p class="notice" style="margin-top:22px">This is a demo. Submitting does not send or save your answers anywhere.</p>
     <div class="actions"><button type="button" class="secondary" data-action="toDetails">Edit details</button><button type="submit" class="primary" id="submit">Submit profile ✓</button></div>
     <p class="status" id="submitStatus" role="status"></p>`;
   els.form.onsubmit = e => { e.preventDefault(); submitProfile(); };
@@ -159,35 +159,20 @@ function renderReview() {
   els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function submitProfile() {
-  const b = $('#submit'), s = $('#submitStatus'), d = state.details;
-  b.disabled = true; s.textContent = 'Submitting securely…';
-  const payload = {
-    name: d.name, email: d.email, city: d.city, locality: d.locality, pincode: d.pincode, links: d.links, extra: d.extra,
-    answers: Q.map((q, i) => ({ chapter: q.chapterName, question: q.question, answer: state.answers[i] || '' })),
-    answered_count: count(), consent: true, website: ''
-  };
-  try {
-    const r = await fetch('/.netlify/functions/submit-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'Submission failed');
-    localStorage.removeItem(KEY);
-    const name = d.name;
-    state = fresh();
-    renderDone(name, data.id);
-  } catch (e) {
-    b.disabled = false;
-    s.textContent = `${e.message.replace(/\.$/, '')}. Your answers remain saved on this device. Please try again later.`;
-  }
+/* Demo: nothing is sent or stored. Submitting clears the draft and shows the thank-you screen. */
+function submitProfile() {
+  const name = state.details.name;
+  localStorage.removeItem(KEY);
+  state = fresh();
+  renderDone(name);
 }
 
-function renderDone(name, id) {
+function renderDone(name) {
   view = 'done'; enterStage();
   els.stageHeading.textContent = 'Thank You';
   els.bar.style.width = '100%';
   els.progressCopy.textContent = 'Profile submitted';
-  els.form.innerHTML = `<div class="done"><div class="mark">✓</div><div class="complete"><h2>Thank you for sharing your story${name ? `, ${esc(name)}` : ''}!</h2><p>Your Gang360 pilot profile has been submitted successfully. The Gang360 team can now review the pilot responses.</p></div>
-    <div class="reference"><strong>Submission reference</strong>${esc(id || 'Received')}</div></div>`;
+  els.form.innerHTML = `<div class="done"><div class="mark">✓</div><div class="complete"><h2>Thank you for sharing your story${name ? `, ${esc(name)}` : ''}!</h2><p>This was a demo, so nothing was sent or saved.</p></div></div>`;
   els.form.onsubmit = e => e.preventDefault();
   els.infoToggle.hidden = true; els.infoPanel.hidden = true;
   els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
