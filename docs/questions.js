@@ -1,230 +1,67 @@
-const GANG360_QUESTIONS = [
-  {
-    "chapter": 0,
-    "chapterName": "A little about you",
-    "intro": "Let's start with the basics.",
-    "question": "What would you like people to call you? Is there a nickname or another name your friends use?"
-  },
-  {
-    "chapter": 0,
-    "chapterName": "A little about you",
-    "intro": "Let's start with the basics.",
-    "question": "What do you currently spend most of your time doing? Tell us about your work, organisation or current pursuits."
-  },
-  {
-    "chapter": 0,
-    "chapterName": "A little about you",
-    "intro": "Let's start with the basics.",
-    "question": "Is there a quote, saying, book passage or thought that has stayed with you over the years? What does it mean to you?"
-  },
-  {
-    "chapter": 0,
-    "chapterName": "A little about you",
-    "intro": "Let's start with the basics.",
-    "question": "If you had to introduce yourself without mentioning your job or designation, what would you say?"
-  },
-  {
-    "chapter": 1,
-    "chapterName": "Your life journey",
-    "intro": "Every journey has a beginning. Let's rewind a little.",
-    "question": "Where were you born, and what was the place like? What is your earliest or fondest childhood memory?"
-  },
-  {
-    "chapter": 1,
-    "chapterName": "Your life journey",
-    "intro": "Every journey has a beginning. Let's rewind a little.",
-    "question": "What were you like as a child? Were you the curious one, the quiet observer, the mischief-maker, the dreamer or something else entirely?"
-  },
-  {
-    "chapter": 1,
-    "chapterName": "Your life journey",
-    "intro": "Every journey has a beginning. Let's rewind a little.",
-    "question": "What did you love doing when you were growing up? Was there something you were unusually passionate about?"
-  },
-  {
-    "chapter": 1,
-    "chapterName": "Your life journey",
-    "intro": "Every journey has a beginning. Let's rewind a little.",
-    "question": "What was school or college like? Any friends, teachers, adventures or incidents that you still remember with a smile?"
-  },
-  {
-    "chapter": 1,
-    "chapterName": "Your life journey",
-    "intro": "Every journey has a beginning. Let's rewind a little.",
-    "question": "Have you lived in different cities or countries? Which place has left the strongest impression on you, and why?"
-  },
-  {
-    "chapter": 1,
-    "chapterName": "Your life journey",
-    "intro": "Every journey has a beginning. Let's rewind a little.",
-    "question": "Looking back, is there a particular experience or turning point that changed the direction of your life?"
-  },
-  {
-    "chapter": 2,
-    "chapterName": "Work, adventures & contribution",
-    "intro": "The twists, turns and adventures along the way.",
-    "question": "How did your professional journey begin? What was your first job, venture or meaningful pursuit like?"
-  },
-  {
-    "chapter": 2,
-    "chapterName": "Work, adventures & contribution",
-    "intro": "The twists, turns and adventures along the way.",
-    "question": "What are some of the different roles, ventures or projects you've been involved in? Which one taught you the most?"
-  },
-  {
-    "chapter": 2,
-    "chapterName": "Work, adventures & contribution",
-    "intro": "The twists, turns and adventures along the way.",
-    "question": "What's something you've worked on that you're particularly proud of — perhaps something people wouldn't ordinarily know about?"
-  },
-  {
-    "chapter": 2,
-    "chapterName": "Work, adventures & contribution",
-    "intro": "The twists, turns and adventures along the way.",
-    "question": "What has been one of the more challenging experiences in your journey? What did it teach you?"
-  },
-  {
-    "chapter": 2,
-    "chapterName": "Work, adventures & contribution",
-    "intro": "The twists, turns and adventures along the way.",
-    "question": "If you could go back and give your younger self one piece of professional or life advice, what would it be?"
-  },
-  {
-    "chapter": 3,
-    "chapterName": "The person behind the journey",
-    "intro": "Let's get a little more personal.",
-    "question": "What are three things you deeply value in life?"
-  },
-  {
-    "chapter": 3,
-    "chapterName": "The person behind the journey",
-    "intro": "Let's get a little more personal.",
-    "question": "What is something you believe in strongly, perhaps even something you have changed your mind about over the years?"
-  },
-  {
-    "chapter": 3,
-    "chapterName": "The person behind the journey",
-    "intro": "Let's get a little more personal.",
-    "question": "What do your closest friends or family tease you about? What would they say is your most distinctive trait?"
-  },
-  {
-    "chapter": 3,
-    "chapterName": "The person behind the journey",
-    "intro": "Let's get a little more personal.",
-    "question": "What is one thing people often misunderstand about you?"
-  },
-  {
-    "chapter": 3,
-    "chapterName": "The person behind the journey",
-    "intro": "Let's get a little more personal.",
-    "question": "Is there a principle or philosophy you try to live by, especially when life gets complicated?"
-  },
-  {
-    "chapter": 4,
-    "chapterName": "People & relationships",
-    "intro": "We are, in many ways, shaped by the people we encounter.",
-    "question": "Who are some of the people who have had a profound influence on your life? What did they leave you with?"
-  },
-  {
-    "chapter": 4,
-    "chapterName": "People & relationships",
-    "intro": "We are, in many ways, shaped by the people we encounter.",
-    "question": "What qualities do you most appreciate in the people you choose to surround yourself with?"
-  },
-  {
-    "chapter": 4,
-    "chapterName": "People & relationships",
-    "intro": "We are, in many ways, shaped by the people we encounter.",
-    "question": "Is there a friendship, encounter or relationship that changed the way you look at life?"
-  },
-  {
-    "chapter": 5,
-    "chapterName": "Curiosities, passions & inner explorations",
-    "intro": "Beyond work and everyday responsibilities, what makes you come alive?",
-    "question": "What are you curious about these days? Is there something you could happily spend hours reading, discussing or exploring?"
-  },
-  {
-    "chapter": 5,
-    "chapterName": "Curiosities, passions & inner explorations",
-    "intro": "Beyond work and everyday responsibilities, what makes you come alive?",
-    "question": "What do you enjoy doing simply for the pleasure of doing it? Any hobbies, creative pursuits, interests or unusual passions?"
-  },
-  {
-    "chapter": 5,
-    "chapterName": "Curiosities, passions & inner explorations",
-    "intro": "Beyond work and everyday responsibilities, what makes you come alive?",
-    "question": "Is there something you've always wanted to learn or try but haven't got around to yet?"
-  },
-  {
-    "chapter": 5,
-    "chapterName": "Curiosities, passions & inner explorations",
-    "intro": "Beyond work and everyday responsibilities, what makes you come alive?",
-    "question": "Are there any practices, ideas or explorations that have been important to your inner journey or personal growth?"
-  },
-  {
-    "chapter": 5,
-    "chapterName": "Curiosities, passions & inner explorations",
-    "intro": "Beyond work and everyday responsibilities, what makes you come alive?",
-    "question": "What is something you've read, watched, heard or experienced recently that has stayed with you?"
-  },
-  {
-    "chapter": 6,
-    "chapterName": "Life today & tomorrow",
-    "intro": "Where are you now, and where might life take you next?",
-    "question": "Where are you based currently, and what does a typical day in your life look like?"
-  },
-  {
-    "chapter": 6,
-    "chapterName": "Life today & tomorrow",
-    "intro": "Where are you now, and where might life take you next?",
-    "question": "What brings you the most joy outside your work and responsibilities?"
-  },
-  {
-    "chapter": 6,
-    "chapterName": "Life today & tomorrow",
-    "intro": "Where are you now, and where might life take you next?",
-    "question": "If you suddenly had an extra day every week, how would you spend it?"
-  },
-  {
-    "chapter": 6,
-    "chapterName": "Life today & tomorrow",
-    "intro": "Where are you now, and where might life take you next?",
-    "question": "What is something you'd really like to experience, create or accomplish in the next few years?"
-  },
-  {
-    "chapter": 6,
-    "chapterName": "Life today & tomorrow",
-    "intro": "Where are you now, and where might life take you next?",
-    "question": "Is there a dream or aspiration you've quietly held on to for a long time?"
-  },
-  {
-    "chapter": 7,
-    "chapterName": "Your community & connections",
-    "intro": "What might we discover, share and create together?",
-    "question": "What brings you to this community? What would you like to find here?"
-  },
-  {
-    "chapter": 7,
-    "chapterName": "Your community & connections",
-    "intro": "What might we discover, share and create together?",
-    "question": "What kinds of people, conversations or collaborations would you love to encounter?"
-  },
-  {
-    "chapter": 7,
-    "chapterName": "Your community & connections",
-    "intro": "What might we discover, share and create together?",
-    "question": "What knowledge, experience, skills or interests would you enjoy sharing with others?"
-  },
-  {
-    "chapter": 7,
-    "chapterName": "Your community & connections",
-    "intro": "What might we discover, share and create together?",
-    "question": "Is there something you're currently working on or dreaming about where you would welcome collaborators, ideas or support?"
-  },
-  {
-    "chapter": 7,
-    "chapterName": "Your community & connections",
-    "intro": "What might we discover, share and create together?",
-    "question": "Finally, what's something about you that we haven't asked, but you'd love people to know?"
-  }
+/* Chapters and questions.
+   main: false  -> no open reply box; only the labelled fields are shown.
+   short: true  -> single-line reply instead of a large text box.
+   fields       -> sub-questions shown under the question. */
+const GANG360_CHAPTERS = [
+  { name: 'A little about you', intro: 'Let’s start with the basics.' },
+  { name: 'Your life journey', intro: 'Every journey has a beginning. Let’s rewind a little.' },
+  { name: 'Work, adventures & contribution', intro: 'The twists, turns and adventures along the way.' },
+  { name: 'Personal journey', intro: 'Let’s get to know you better.' },
+  { name: 'Curiosities, passions & inner explorations', intro: 'Beyond work and everyday responsibilities, what makes you come alive?' },
+  { name: 'Your community & connections', intro: '' }
+];
+
+const GANG360_QUESTIONS = (() => {
+  const q = (chapter, question, opts = {}) => ({
+    chapter, chapterName: GANG360_CHAPTERS[chapter].name, intro: GANG360_CHAPTERS[chapter].intro,
+    question, main: true, short: false, fields: [], ...opts
+  });
+  const input = (key, label) => ({ key, label, type: 'input' });
+  const area = (key, label) => ({ key, label, type: 'textarea' });
+
+  return [
+    q(0, 'The Community will refer to you by this name.', { main: false, fields: [input('first', 'First name'), input('last', 'Last name')] }),
+    q(0, 'Is there a nickname or another name your friends use?', { short: true }),
+    q(0, 'What do you currently spend most of your time doing?'),
+    q(0, 'Where do you work currently?', { main: false, fields: [input('org', 'Organization'), input('role', 'Role')] }),
+    q(0, 'Is there a quote, saying, book passage or thought that has stayed with you over the years?'),
+    q(0, 'If you had to introduce yourself without mentioning your job or designation, what would you say?'),
+
+    q(1, 'Where were you born?', { main: false, fields: [input('born', 'Born in'), input('home', 'Home town')] }),
+    q(1, 'What is your earliest or fondest childhood memory?'),
+    q(1, 'What were you like as a child? Were you the curious one, the quiet observer, the mischief-maker, the dreamer or something else entirely?'),
+    q(1, 'Which school did you study at and where?', { short: true }),
+    q(1, 'What did you study in college and where?', { short: true }),
+    q(1, 'Any friends, teachers, adventures or incidents that you still remember with a smile during your school or college days?'),
+    q(1, 'Was there something you were unusually passionate about while in college?'),
+
+    q(2, 'Let’s talk about how your professional journey began?', { fields: [input('company', 'First job: company'), input('title', 'First job: title'), area('learnt', 'What was the one thing you learnt from this job, if at all?')] }),
+    q(2, 'Is there something that you have worked on that you’re particularly proud of — perhaps something people wouldn’t ordinarily know about?'),
+
+    q(3, 'Have you lived in different cities or countries?', { main: false, fields: [area('places', 'List them here'), area('why', 'What took you to these places?')] }),
+    q(3, 'Which place has left the strongest impression on you, and why?'),
+    q(3, 'Looking back, is there a particular experience or turning point that changed the direction of your life?'),
+    q(3, 'Would you like to share any aspects of yourself while you were adulting?'),
+    q(3, 'What do you think is your most distinctive trait?'),
+    q(3, 'Is there a principle or philosophy you try to live by, especially when life gets complicated?'),
+    q(3, 'What has been one of the more challenging experiences in your journey? What did it teach you?'),
+    q(3, 'Who are some of the people who have had a profound influence on your life?', { fields: [area('details', 'Give us more details')] }),
+
+    q(4, 'What are you curious about these days?'),
+    q(4, 'Do you do anything outside of your regular work? Something like a hobby or unusual passion?'),
+    q(4, 'Is there something you’ve always wanted to learn or try but haven’t got around to yet?'),
+
+    q(5, 'What brings you to Supermorpheus?', { fields: [area('people', 'What kind of people would you like to interact with?')] }),
+    q(5, 'What are you expecting to find here?', { fields: [area('conversations', 'What sort of conversations engage you?')] }),
+    q(5, 'Would you like to collaborate?', { main: false, fields: [area('looking', 'Looking for people to collaborate on (list the areas or projects here)'), area('helping', 'Happy to help people with (list the areas or specialisations here)')] }),
+    q(5, 'Would you like to share your expertise or knowledge with others in the community?', { fields: [input('workshops', 'Through workshops or masterclasses?')] }),
+    q(5, 'Finally, what’s something about you that we haven’t asked, but you’d love people to know?')
+  ];
+})();
+
+/* The closing "A few quick details" screen. */
+const GANG360_DETAILS = [
+  { title: 'Where are you based?', fields: [{ key: 'city', label: 'City', type: 'input' }, { key: 'locality', label: 'Locality / area', type: 'input' }] },
+  { title: 'Where can people find you online?', fields: [{ key: 'linkedin', label: 'LinkedIn', type: 'input' }, { key: 'instagram', label: 'Instagram', type: 'input' }, { key: 'website', label: 'Website', type: 'input' }, { key: 'social', label: 'Other social profiles', type: 'input' }] },
+  { title: 'More details about', fields: [{ key: 'work', label: 'Your work', type: 'textarea' }, { key: 'creative', label: 'Creative projects', type: 'textarea' }, { key: 'writing', label: 'Writing, videos, podcasts', type: 'textarea' }, { key: 'portfolio', label: 'Personal website or portfolio', type: 'textarea' }] }
 ];

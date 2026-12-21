@@ -1,4 +1,4 @@
-const KEY = 'gang360-pilot-v1';
+const KEY = 'gang360-demo-v2';
 const GUIDE = 'Trinity';
 const Q = GANG360_QUESTIONS;
 const total = Q.length;
@@ -17,15 +17,23 @@ const els = {
 };
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
-function fresh() { return { index: 0, answers: {}, visited: {}, details: {}, consent: false }; }
+function fresh() { return { index: 0, answers: {}, fields: {}, visited: {}, details: {} }; }
 let state = Object.assign(fresh(), load() || {});
 let view = 'overview';
 
 function persist() { localStorage.setItem(KEY, JSON.stringify(state)); }
 function esc(s = '') { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function has(i) { return String(state.answers[i] || '').trim() !== ''; }
+function fieldVal(i, key) { return String((state.fields[i] || {})[key] || ''); }
+function answerText(i) {
+  const lines = [String(state.answers[i] || '').trim()];
+  Q[i].fields.forEach(f => { const v = fieldVal(i, f.key).trim(); if (v) lines.push(`${f.label}: ${v}`); });
+  return lines.filter(Boolean).join('\n');
+}
+function has(i) { return answerText(i) !== ''; }
+function firstName() { return fieldVal(0, 'first').trim(); }
+function fullName() { return [firstName(), fieldVal(0, 'last').trim()].filter(Boolean).join(' '); }
 function count() { return Q.filter((_, i) => has(i)).length; }
-function hasDraft() { return count() > 0 || state.index > 0 || !!state.details.name; }
+function hasDraft() { return count() > 0 || state.index > 0 || Object.values(state.details).some(Boolean); }
 
 /* ---------- Landing & welcome ---------- */
 $('#chapterNames').innerHTML = CHAPTERS.map(c => `<li>${esc(c.name)}</li>`).join('');
@@ -60,13 +68,20 @@ function renderQuestion() {
   const greeting = i === 0
     ? `<div class="question-message greeting"><p>Hello, I’m ${GUIDE}. There are no right or wrong answers—share a few sentences, a funny anecdote or a longer story. You can skip anything you don’t wish to answer.</p></div>`
     : '';
-  const chapterIntro = `<div class="question-message greeting"><p><span class="chapter-tag">Chapter ${q.chapter + 1} · ${esc(ch.name)}</span>${esc(q.intro)}</p></div>`;
-  const history = ch.indices.filter(n => n < i).map(n => `<div class="question-message"><p>${esc(Q[n].question)}</p></div>${has(n) ? `<div class="answer-message">${esc(state.answers[n].trim())}</div>` : `<div class="answer-message skipped">Skipped</div>`}`).join('');
+  const chapterIntro = `<div class="question-message greeting"><p><span class="chapter-tag">Chapter ${q.chapter + 1} · ${esc(ch.name)}</span>${esc(q.intro || '')}</p></div>`;
+  const placeholder = 'Take your time. Write as much or as little as you like…';
+  const reply = !q.main ? '' : q.short
+    ? `<div class="field"><input id="answer" value="${esc(state.answers[i] || '')}"></div>`
+    : `<div class="field"><textarea id="answer" placeholder="${placeholder}">${esc(state.answers[i] || '')}</textarea></div>`;
+  const extras = q.fields.map(f => `<div class="field sub-field"><label for="f_${f.key}">${esc(f.label)}</label>${f.type === 'textarea'
+    ? `<textarea id="f_${f.key}" data-field="${f.key}">${esc(fieldVal(i, f.key))}</textarea>`
+    : `<input id="f_${f.key}" data-field="${f.key}" value="${esc(fieldVal(i, f.key))}">`}</div>`).join('');
+  const history = ch.indices.filter(n => n < i).map(n => `<div class="question-message"><p>${esc(Q[n].question)}</p></div>${has(n) ? `<div class="answer-message">${esc(answerText(n))}</div>` : `<div class="answer-message skipped">Skipped</div>`}`).join('');
 
   els.form.innerHTML = `<div class="chat-history">${greeting}${chapterIntro}${history}</div>
     <div class="question-message" id="currentQuestion"><p>${esc(q.question)}</p></div>
-    <label class="reply-label" for="answer">Your reply</label>
-    <textarea id="answer" placeholder="Take your time. Write as much or as little as you like…">${esc(state.answers[i] || '')}</textarea>
+    <span class="reply-label">Your reply</span>
+    ${reply}${extras}
     <p class="hint">A few sentences are perfectly fine. You can always come back and add more.</p>
     <div class="actions">
       ${i ? '<button type="button" class="secondary" data-action="back">Back</button>' : ''}
@@ -75,15 +90,17 @@ function renderQuestion() {
     </div>`;
   els.form.onsubmit = e => { e.preventDefault(); saveAnswer(); advance(); };
   updateInfo();
-  const answer = els.form.querySelector('#answer');
-  answer.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) els.form.requestSubmit(); });
+  els.form.querySelectorAll('textarea, input').forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); els.form.requestSubmit(); } }));
   $('#currentQuestion').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  answer.focus({ preventScroll: true });
+  els.form.querySelector('textarea, input')?.focus({ preventScroll: true });
 }
 
 function saveAnswer() {
   const el = els.form.querySelector('#answer');
   if (el) state.answers[state.index] = el.value;
+  const values = {};
+  els.form.querySelectorAll('[data-field]').forEach(f => { values[f.dataset.field] = f.value; });
+  state.fields[state.index] = values;
   state.visited[state.index] = true;
   persist();
 }
@@ -91,49 +108,62 @@ function advance() {
   if (state.index < total - 1) { state.index++; persist(); renderQuestion(); }
   else renderDetails();
 }
-function skip() { state.answers[state.index] = ''; state.visited[state.index] = true; persist(); advance(); }
+function skip() { state.answers[state.index] = ''; state.fields[state.index] = {}; state.visited[state.index] = true; persist(); advance(); }
 function back() { saveAnswer(); state.index = Math.max(0, state.index - 1); persist(); renderQuestion(); }
 function jump(ch) { if (view === 'question') saveAnswer(); if (view === 'details') collectDetails(); state.index = CHAPTERS[ch].indices[0]; persist(); renderQuestion(); }
 
-/* ---------- Final details ---------- */
+/* ---------- A few quick details ---------- */
 function renderDetails() {
   view = 'details'; enterStage();
   const d = state.details;
-  els.stageHeading.textContent = 'A Few Final Details';
+  els.stageHeading.textContent = 'A Few Quick Details';
   els.bar.style.width = '92%';
   els.progressCopy.textContent = `Almost there · ${count()} of ${total} questions answered`;
+  const field = f => `<div class="field"><label for="d_${f.key}">${esc(f.label)}</label>${f.type === 'textarea'
+    ? `<textarea id="d_${f.key}" data-detail="${f.key}">${esc(d[f.key] || '')}</textarea>`
+    : `<input id="d_${f.key}" data-detail="${f.key}" value="${esc(d[f.key] || '')}">`}</div>`;
+  const groups = GANG360_DETAILS.map(g => `<div class="question-message detail-question"><p>${esc(g.title)}</p></div>${g.fields.map(field).join('')}`).join('');
   els.form.innerHTML = `<div class="chat-history"><div class="question-message greeting"><p>Thank you for sharing your story so far. Finally, help other members find and connect with you.</p></div></div>
-    <div class="field"><label for="name">Full name *</label><input id="name" value="${esc(d.name || '')}" autocomplete="name" maxlength="200"></div>
-    <div class="field"><label for="email">Email address *</label><input id="email" type="email" value="${esc(d.email || '')}" autocomplete="email" maxlength="320"></div>
-    <div class="field-grid">
-      <div class="field"><label for="city">City</label><input id="city" value="${esc(d.city || '')}" autocomplete="address-level2"></div>
-      <div class="field"><label for="pincode">PIN code</label><input id="pincode" value="${esc(d.pincode || '')}" autocomplete="postal-code" inputmode="numeric"></div>
-    </div>
-    <div class="field"><label for="locality">Locality <span class="optional">(optional)</span></label><input id="locality" value="${esc(d.locality || '')}" placeholder="Locality / area"></div>
-    <div class="field"><label for="links">Social profiles &amp; links</label><textarea id="links" placeholder="LinkedIn, Instagram, website…">${esc(d.links || '')}</textarea></div>
-    <div class="field"><label for="extra">Work, creative projects or anything else to share</label><textarea id="extra" placeholder="Links and a little about each…">${esc(d.extra || '')}</textarea></div>
-    <p class="notice">Photograph upload will be added in the next iteration. For this pilot, you can include a link to a photograph in the links field if you wish.</p>
-    <span class="reply-label">Consent</span>
-    <label class="choice"><input type="checkbox" id="consent" ${state.consent ? 'checked' : ''}> I understand this is a Gang360 demo. Nothing I enter is sent or stored outside this browser.</label>
+    ${groups}
+    <div class="question-message detail-question"><p>Lastly, upload a photograph you’d like the community to associate with you.</p></div>
+    <div class="field"><input type="file" id="photo" accept="image/*" aria-label="Upload a photograph"></div>
+    <div id="photoPreview"></div>
     <p class="error" id="detailsError" role="alert" hidden></p>
     <div class="actions"><button type="button" class="secondary" data-action="toQuestions">Back to questions</button><button type="submit" class="primary">Review profile →</button></div>`;
-  els.form.onsubmit = e => { e.preventDefault(); collectDetails(); const err = validateDetails(); const box = $('#detailsError'); if (err) { box.textContent = err; box.hidden = false; return; } renderReview(); };
+  showPhoto();
+  $('#photo').addEventListener('change', e => loadPhoto(e.target.files[0]));
+  els.form.onsubmit = e => { e.preventDefault(); collectDetails(); renderReview(); };
   updateInfo();
   els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function val(id) { return document.getElementById(id)?.value.trim() || ''; }
 function collectDetails() {
-  if (!$('#name')) return;
-  state.details = { name: val('name'), email: val('email'), city: val('city'), pincode: val('pincode'), locality: val('locality'), links: val('links'), extra: val('extra') };
-  state.consent = $('#consent').checked;
+  els.form.querySelectorAll('[data-detail]').forEach(f => { state.details[f.dataset.detail] = f.value.trim(); });
   persist();
 }
-function validateDetails() {
-  if (!state.details.name || !state.details.email) return 'Please add your name and email address.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.details.email)) return 'Please enter a valid email address.';
-  if (!state.consent) return 'Please confirm consent before continuing.';
-  return '';
+/* The photo is shrunk and kept in this browser only. */
+function loadPhoto(file) {
+  if (!file) return;
+  const box = $('#detailsError'); box.hidden = true;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 480 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    collectDetails();
+    state.details.photo = canvas.toDataURL('image/jpeg', 0.8);
+    persist(); showPhoto();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); box.textContent = 'That file could not be read as an image. Please try a JPG or PNG.'; box.hidden = false; };
+  img.src = url;
 }
+function showPhoto() {
+  const box = $('#photoPreview'), src = state.details.photo;
+  if (!box) return;
+  box.innerHTML = src ? `<img class="photo-preview" src="${esc(src)}" alt="Your photograph"><button type="button" class="link" data-action="removePhoto">Remove photograph</button>` : '';
+}
+function removePhoto() { collectDetails(); delete state.details.photo; persist(); $('#photo').value = ''; showPhoto(); }
 
 /* ---------- Review & submit ---------- */
 function renderReview() {
@@ -143,17 +173,17 @@ function renderReview() {
   els.bar.style.width = '100%';
   els.progressCopy.textContent = `Ready to submit · ${count()} of ${total} questions answered`;
   const chapters = CHAPTERS.map((c, ch) => {
-    const rows = c.indices.filter(has).map(n => `<div><strong>${esc(Q[n].question)}</strong><span>${esc(state.answers[n].trim())}</span></div>`).join('');
+    const rows = c.indices.filter(has).map(n => `<div><strong>${esc(Q[n].question)}</strong><span>${esc(answerText(n))}</span></div>`).join('');
     return `<div class="summary-chapter"><div class="summary-head"><h3>${ch + 1}. ${esc(c.name)}</h3><button type="button" class="outline" data-action="jump" data-chapter="${ch}">Edit</button></div><div class="summary">${rows || '<span class="empty">No answers in this chapter yet.</span>'}</div></div>`;
   }).join('');
-  const detailRows = [['Name', d.name], ['Email', d.email], ['City', d.city], ['PIN code', d.pincode], ['Locality', d.locality], ['Links', d.links], ['Anything else', d.extra]]
-    .map(([k, v]) => `<div><strong>${k}</strong><span>${esc(v) || '—'}</span></div>`).join('');
-  els.form.innerHTML = `<div class="complete"><h2>This is your story, ${esc(d.name)}.</h2><p>Please check your answers before submitting. You can edit any chapter.</p>
+  const detailRows = GANG360_DETAILS.flatMap(g => g.fields)
+    .map(f => `<div><strong>${esc(f.label)}</strong><span>${esc(d[f.key] || '') || '—'}</span></div>`).join('')
+    + `<div><strong>Photograph</strong><span>${d.photo ? `<img class="photo-preview" src="${esc(d.photo)}" alt="Your photograph">` : '—'}</span></div>`;
+  els.form.innerHTML = `<div class="complete"><h2>This is your story${fullName() ? `, ${esc(fullName())}` : ''}.</h2><p>Please check your answers before submitting. You can edit any chapter.</p>
     ${chapters}
-    <div class="summary-chapter"><div class="summary-head"><h3>Your details</h3><button type="button" class="outline" data-action="toDetails">Edit</button></div><div class="summary">${detailRows}</div></div></div>
+    <div class="summary-chapter"><div class="summary-head"><h3>A few quick details</h3><button type="button" class="outline" data-action="toDetails">Edit</button></div><div class="summary">${detailRows}</div></div></div>
     <p class="notice" style="margin-top:22px">This is a demo. Submitting does not send or save your answers anywhere.</p>
-    <div class="actions"><button type="button" class="secondary" data-action="toDetails">Edit details</button><button type="submit" class="primary" id="submit">Submit profile ✓</button></div>
-    <p class="status" id="submitStatus" role="status"></p>`;
+    <div class="actions"><button type="button" class="secondary" data-action="toDetails">Edit details</button><button type="submit" class="primary" id="submit">Submit profile ✓</button></div>`;
   els.form.onsubmit = e => { e.preventDefault(); submitProfile(); };
   updateInfo();
   els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -161,7 +191,7 @@ function renderReview() {
 
 /* Demo: nothing is sent or stored. Submitting clears the draft and shows the thank-you screen. */
 function submitProfile() {
-  const name = state.details.name;
+  const name = firstName();
   localStorage.removeItem(KEY);
   state = fresh();
   renderDone(name);
@@ -216,6 +246,7 @@ document.addEventListener('click', e => {
     jump: () => { jump(Number(t.dataset.chapter)); if (window.matchMedia('(max-width:900px)').matches) toggleInfo(false); },
     toQuestions: () => { collectDetails(); state.index = total - 1; persist(); renderQuestion(); },
     toDetails: renderDetails,
+    removePhoto,
     reset: resetDraft
   };
   actions[t.dataset.action]?.();

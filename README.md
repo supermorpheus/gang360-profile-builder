@@ -1,6 +1,6 @@
 # Gang360 Profile Builder (demo)
 
-A demo of the Gang360 member profile chat: 8 chapters, 38 questions, guided by "Trinity".
+A demo of the Gang360 member profile chat: 6 chapters, 31 questions and a closing details screen with photo upload, guided by "Trinity".
 Plain HTML, CSS and JavaScript in `docs/`, served by GitHub Pages. No build step.
 
 Copied from https://sm360profilebuilder.netlify.app/.
