@@ -137,3 +137,8 @@ button:disabled { opacity:.4; cursor:not-allowed; }
 .entry .field { margin-bottom:12px; }
 .entry:only-child .remove-entry { display:none; }
 .remove-entry { font-size:.85rem; }
+
+/* Required / optional markers */
+.req { color:var(--muted); font-weight:600; text-transform:none; letter-spacing:0; }
+.group-title { margin:18px 0 9px; font-weight:700; font-size:.92rem; }
+.group-title ~ .add-entry { margin-bottom:6px; }

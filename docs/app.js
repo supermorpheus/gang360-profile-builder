@@ -1,4 +1,4 @@
-const KEY = 'gang360-demo-v3';
+const KEY = 'gang360-demo-v4';
 const GUIDE = 'Trinity';
 const Q = GANG360_QUESTIONS;
 const total = Q.length;
@@ -24,15 +24,27 @@ let view = 'overview';
 function persist() { localStorage.setItem(KEY, JSON.stringify(state)); }
 function esc(s = '') { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fieldVal(i, key) { return String((state.fields[i] || {})[key] || ''); }
-function entryText(i, entry) {
-  const fields = Q[i].repeat.fields;
-  return fields.map(f => { const v = String(entry[f.key] || '').trim(); return v && fields.length > 1 ? `${f.label}: ${v}` : v; }).filter(Boolean).join('\n');
+function filled(v) { return String(v || '').trim() !== ''; }
+function groupEntries(i, k) { return (state.entries[i] || [])[k] || []; }
+function entryText(group, entry) {
+  return group.fields.map(f => { const v = String(entry[f.key] || '').trim(); return v && group.fields.length > 1 ? `${f.label}: ${v}` : v; }).filter(Boolean).join('\n');
 }
 function answerText(i) {
   const lines = [String(state.answers[i] || '').trim()];
   Q[i].fields.forEach(f => { const v = fieldVal(i, f.key).trim(); if (v) lines.push(`${f.label}: ${v}`); });
-  if (Q[i].repeat) lines.push((state.entries[i] || []).map(e => entryText(i, e)).filter(Boolean).join(Q[i].repeat.fields.length > 1 ? '\n\n' : '\n'));
+  Q[i].repeats.forEach((g, k) => {
+    const text = groupEntries(i, k).map(e => entryText(g, e)).filter(Boolean).join(g.fields.length > 1 ? '\n\n' : '\n');
+    if (text) lines.push(g.title ? `${g.title}\n${text}` : text);
+  });
   return lines.filter(Boolean).join('\n');
+}
+/* True when a question is optional, or everything it requires has been filled in. */
+function isDone(i) {
+  const q = Q[i];
+  if (q.optional) return true;
+  if (q.main && !filled(state.answers[i])) return false;
+  if (!q.fields.every(f => f.optional || filled(fieldVal(i, f.key)))) return false;
+  return q.repeats.every((g, k) => groupEntries(i, k).some(e => g.fields.every(f => filled(e[f.key]))));
 }
 function has(i) { return answerText(i) !== ''; }
 function firstName() { return fieldVal(0, 'first').trim(); }
@@ -64,20 +76,20 @@ function enterStage() {
 
 /* ---------- Questions ---------- */
 let entryId = 0;
-function fieldHtml(f, id, value, attr) {
-  return `<div class="field sub-field"><label for="${id}">${esc(f.label)}</label>${f.type === 'textarea'
-    ? `<textarea id="${id}" ${attr}="${f.key}" placeholder="${esc(f.placeholder || '')}">${esc(value)}</textarea>`
-    : `<input id="${id}" ${attr}="${f.key}" value="${esc(value)}">`}</div>`;
+function fieldHtml(f, id, value, attr, aria = '') {
+  const label = f.label ? `<label for="${id}">${esc(f.label)}</label>` : '';
+  const name = f.label ? '' : ` aria-label="${esc(aria)}"`;
+  return `<div class="field sub-field">${label}<input id="${id}" ${attr}="${f.key}" value="${esc(value)}"${name}></div>`;
 }
-function entryHtml(q, entry = {}) {
+function entryHtml(group, entry = {}) {
   const n = ++entryId;
-  return `<div class="entry">${q.repeat.fields.map(f => fieldHtml(f, `r${n}_${f.key}`, entry[f.key] || '', 'data-entry')).join('')}
+  return `<div class="entry">${group.fields.map(f => fieldHtml(f, `r${n}_${f.key}`, entry[f.key] || '', 'data-entry', group.title)).join('')}
     <button type="button" class="link remove-entry" data-action="removeEntry">Remove</button></div>`;
 }
-function addEntry() {
-  const list = $('#entries');
-  list.insertAdjacentHTML('beforeend', entryHtml(Q[state.index]));
-  list.lastElementChild.querySelector('input, textarea').focus();
+function addEntry(k) {
+  const list = els.form.querySelector(`.entries[data-group="${k}"]`);
+  list.insertAdjacentHTML('beforeend', entryHtml(Q[state.index].repeats[k]));
+  list.lastElementChild.querySelector('input').focus();
 }
 function removeEntry(button) { button.closest('.entry').remove(); saveAnswer(); }
 
@@ -89,33 +101,43 @@ function renderQuestion() {
   els.progressCopy.textContent = `Question ${i + 1} of ${total} · Chapter ${q.chapter + 1} of ${CHAPTERS.length}`;
 
   const greeting = i === 0
-    ? `<div class="question-message greeting"><p>Hello, I’m ${GUIDE}. There are no right or wrong answers—share a few sentences, a funny anecdote or a longer story. You can skip anything you don’t wish to answer.</p></div>`
+    ? `<div class="question-message greeting"><p>Hello, I’m ${GUIDE}. There are no right or wrong answers—share a few sentences, a funny anecdote or a longer story. You can skip anything marked optional.</p></div>`
     : '';
   const chapterCard = `<div class="chapter-card"><span class="chapter-eyebrow">Chapter ${q.chapter + 1}</span><h3>${esc(ch.name)}</h3>${q.intro ? `<p>${esc(q.intro)}</p>` : ''}</div>`;
-  const history = ch.indices.filter(n => n < i).map(n => `<div class="question-message"><p>${esc(Q[n].question)}</p></div>${has(n) ? `<div class="answer-message">${esc(answerText(n))}</div>` : `<div class="answer-message skipped">Skipped</div>`}`).join('');
+  const history = ch.indices.filter(n => n < i).map(n => `<div class="question-message"><p>${esc(Q[n].question)}</p></div>${has(n) ? `<div class="answer-message">${esc(answerText(n))}</div>` : `<div class="answer-message skipped">${Q[n].optional ? 'Skipped' : 'Not answered yet'}</div>`}`).join('');
 
   const placeholder = 'Take your time. Write as much or as little as you like…';
   const reply = !q.main ? '' : q.short
     ? `<div class="field"><input id="answer" value="${esc(state.answers[i] || '')}"></div>`
     : `<div class="field"><textarea id="answer" placeholder="${placeholder}">${esc(state.answers[i] || '')}</textarea></div>`;
-  const extras = q.fields.map(f => fieldHtml(f, `f_${f.key}`, fieldVal(i, f.key), 'data-field')).join('');
-  const saved = (state.entries[i] || []).length ? state.entries[i] : [{}];
-  const groups = q.repeat
-    ? `<div id="entries">${saved.map(e => entryHtml(q, e)).join('')}</div><button type="button" class="outline add-entry" data-action="addEntry">+ ${esc(q.repeat.add)}</button>`
-    : '';
-  const longText = (q.main && !q.short) || [...q.fields, ...(q.repeat ? q.repeat.fields : [])].some(f => f.type === 'textarea');
+  const extras = q.fields.map(f => fieldHtml(f, `f_${f.key}`, state.visited[i] ? fieldVal(i, f.key) : (fieldVal(i, f.key) || f.prefill || ''), 'data-field')).join('');
+  const groups = q.repeats.map((g, k) => {
+    const saved = groupEntries(i, k).length ? groupEntries(i, k) : [{}];
+    return `${g.title ? `<p class="group-title">${esc(g.title)}</p>` : ''}<div class="entries" data-group="${k}">${saved.map(e => entryHtml(g, e)).join('')}</div>
+      <button type="button" class="outline add-entry" data-action="addEntry" data-group="${k}">+ ${esc(g.add)}</button>`;
+  }).join('');
 
   els.form.innerHTML = `<div class="chat-history">${greeting}${chapterCard}${history}</div>
     <div class="question-message" id="currentQuestion"><p>${esc(q.question)}</p></div>
-    <span class="reply-label">Your reply</span>
+    <span class="reply-label">Your reply <span class="req">· ${q.optional ? 'Optional' : 'Required'}</span></span>
     ${reply}${extras}${groups}
-    ${longText ? '<p class="hint">A few sentences are perfectly fine. You can always come back and add more.</p>' : ''}
+    ${q.note ? `<p class="hint">${esc(q.note)}</p>` : ''}
+    ${q.main && !q.short ? '<p class="hint">A few sentences are perfectly fine. You can always come back and add more.</p>' : ''}
+    <p class="error" id="qError" role="alert" hidden></p>
     <div class="actions">
       ${i ? '<button type="button" class="secondary" data-action="back">Back</button>' : ''}
-      <button type="button" class="secondary" data-action="skip">Skip</button>
+      ${q.optional ? '<button type="button" class="secondary" data-action="skip">Skip</button>' : ''}
       <button type="submit" class="primary">${i === total - 1 ? 'Finish questions →' : 'Send reply →'}</button>
     </div>`;
-  els.form.onsubmit = e => { e.preventDefault(); saveAnswer(); advance(); };
+  els.form.onsubmit = e => {
+    e.preventDefault(); saveAnswer();
+    if (!isDone(i)) {
+      const box = $('#qError');
+      box.textContent = q.main ? 'Please answer this one to continue.' : 'Please fill in these boxes to continue.';
+      box.hidden = false; updateInfo(); return;
+    }
+    advance();
+  };
   updateInfo();
   $('#currentQuestion').scrollIntoView({ behavior: 'smooth', block: 'center' });
   els.form.querySelector('textarea, input')?.focus({ preventScroll: true });
@@ -127,8 +149,8 @@ function saveAnswer() {
   const values = {};
   els.form.querySelectorAll('[data-field]').forEach(f => { values[f.dataset.field] = f.value; });
   state.fields[state.index] = values;
-  state.entries[state.index] = [...els.form.querySelectorAll('.entry')].map(entry =>
-    Object.fromEntries([...entry.querySelectorAll('[data-entry]')].map(f => [f.dataset.entry, f.value])));
+  state.entries[state.index] = [...els.form.querySelectorAll('.entries')].map(list => [...list.querySelectorAll('.entry')].map(entry =>
+    Object.fromEntries([...entry.querySelectorAll('[data-entry]')].map(f => [f.dataset.entry, f.value]))));
   state.visited[state.index] = true;
   persist();
 }
@@ -147,20 +169,22 @@ function renderDetails() {
   els.stageHeading.textContent = 'A Few Quick Details';
   els.bar.style.width = '92%';
   els.progressCopy.textContent = `Almost there · ${count()} of ${total} questions answered`;
-  const field = f => `<div class="field"><label for="d_${f.key}">${esc(f.label)}</label>${f.type === 'textarea'
-    ? `<textarea id="d_${f.key}" data-detail="${f.key}">${esc(d[f.key] || '')}</textarea>`
-    : `<input id="d_${f.key}" data-detail="${f.key}" value="${esc(d[f.key] || '')}">`}</div>`;
-  const groups = GANG360_DETAILS.map(g => `<div class="question-message detail-question"><p>${esc(g.title)}</p></div>${g.fields.map(field).join('')}`).join('');
+  const field = f => `<div class="field"><label for="d_${f.key}">${esc(f.label)}</label><input id="d_${f.key}" data-detail="${f.key}" value="${esc(d[f.key] || '')}"></div>`;
+  const groups = GANG360_DETAILS.map(g => `<div class="question-message detail-question"><p>${esc(g.title)} <span class="req">· Optional</span></p></div>${g.fields.map(field).join('')}`).join('');
   els.form.innerHTML = `<div class="chat-history"><div class="question-message greeting"><p>Thank you for sharing your story so far. Finally, help other members find and connect with you.</p></div></div>
     ${groups}
-    <div class="question-message detail-question"><p>Lastly, upload a photograph you’d like the community to associate with you.</p></div>
+    <div class="question-message detail-question"><p>Lastly, upload a photograph you’d like the community to associate with you. <span class="req">· Required</span></p></div>
     <div class="field"><input type="file" id="photo" accept="image/*" aria-label="Upload a photograph"></div>
     <div id="photoPreview"></div>
     <p class="error" id="detailsError" role="alert" hidden></p>
     <div class="actions"><button type="button" class="secondary" data-action="toQuestions">Back to questions</button><button type="submit" class="primary">Review profile →</button></div>`;
   showPhoto();
   $('#photo').addEventListener('change', e => loadPhoto(e.target.files[0]));
-  els.form.onsubmit = e => { e.preventDefault(); collectDetails(); renderReview(); };
+  els.form.onsubmit = e => {
+    e.preventDefault(); collectDetails();
+    if (!state.details.photo) { const box = $('#detailsError'); box.textContent = 'Please add a photograph to continue.'; box.hidden = false; return; }
+    renderReview();
+  };
   updateInfo();
   els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -207,11 +231,17 @@ function renderReview() {
   const detailRows = GANG360_DETAILS.flatMap(g => g.fields)
     .map(f => `<div><strong>${esc(f.label)}</strong><span>${esc(d[f.key] || '') || '—'}</span></div>`).join('')
     + `<div><strong>Photograph</strong><span>${d.photo ? `<img class="photo-preview" src="${esc(d.photo)}" alt="Your photograph">` : '—'}</span></div>`;
+  const missing = Q.map((_, n) => n).filter(n => !isDone(n));
+  const blocked = missing.length || !d.photo;
+  const warning = missing.length
+    ? `<p class="error">${missing.length} required ${missing.length === 1 ? 'question still needs' : 'questions still need'} an answer. <button type="button" class="link" data-action="goMissing">Go to the first one</button></p>`
+    : !d.photo ? '<p class="error">A photograph is still needed. <button type="button" class="link" data-action="toDetails">Add it</button></p>' : '';
   els.form.innerHTML = `<div class="complete"><h2>This is your story${fullName() ? `, ${esc(fullName())}` : ''}.</h2><p>Please check your answers before submitting. You can edit any chapter.</p>
     ${chapters}
     <div class="summary-chapter"><div class="summary-head"><h3>A few quick details</h3><button type="button" class="outline" data-action="toDetails">Edit</button></div><div class="summary">${detailRows}</div></div></div>
     <p class="notice" style="margin-top:22px">This is a demo. Submitting does not send or save your answers anywhere.</p>
-    <div class="actions"><button type="button" class="secondary" data-action="toDetails">Edit details</button><button type="submit" class="primary" id="submit">Submit profile ✓</button></div>`;
+    ${warning}
+    <div class="actions"><button type="button" class="secondary" data-action="toDetails">Edit details</button><button type="submit" class="primary" id="submit"${blocked ? ' disabled' : ''}>Submit profile ✓</button></div>`;
   els.form.onsubmit = e => { e.preventDefault(); submitProfile(); };
   updateInfo();
   els.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -275,7 +305,8 @@ document.addEventListener('click', e => {
     toQuestions: () => { collectDetails(); state.index = total - 1; persist(); renderQuestion(); },
     toDetails: renderDetails,
     removePhoto,
-    addEntry,
+    addEntry: () => addEntry(Number(t.dataset.group)),
+    goMissing: () => { state.index = Q.findIndex((_, n) => !isDone(n)); persist(); renderQuestion(); },
     removeEntry: () => removeEntry(t),
     reset: resetDraft
   };
