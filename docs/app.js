@@ -1,4 +1,4 @@
-const KEY = 'gang360-demo-v4';
+const KEY = 'gang360-demo-v5';
 const GUIDE = 'Trinity';
 const Q = GANG360_QUESTIONS;
 const total = Q.length;

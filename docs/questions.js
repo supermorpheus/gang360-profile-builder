@@ -54,7 +54,6 @@ const GANG360_QUESTIONS = (() => {
     q(4, 'Is there something you’ve always wanted to learn or try but haven’t got around to yet? Say, learn to skydive, play the piano, anything?', optional),
 
     q(5, 'What brings you to Supermorpheus?'),
-    q(5, 'What kind of people would you like to interact with?'),
     q(5, 'Would you like to share or offer your expertise or knowledge with others in the community, or collaborate with them?', {
       ...optional, main: false,
       repeats: [
